@@ -89,12 +89,15 @@ driver.set_page_load_timeout(10)
 
 terms = {}
 for term_info in get_terms(driver):
+    terms[term_info["code"]] = term_info["description"]
     # Get classes from a given term
     print(f"Scraping term '{term_info["description"]}'")
     classes = get_term(driver, term_info["code"])
     # Save classes to output file
     print(len(classes), "classes scraped")
-    terms[term_info["code"]] = {"description": term_info["description"], "classes": classes}
 
-with open("public/classes.json", "w") as file:
-    json.dump(terms, file)
+    with open(f"public/classes-{term_info["code"]}.json", "w") as file:
+        json.dump({"description": term_info["description"], "classes": classes}, file)
+
+with open(f"public/terms.json", "w") as file:
+        json.dump(terms, file)
