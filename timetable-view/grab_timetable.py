@@ -14,7 +14,7 @@ def poll_json_endpoint(driver: webdriver.Chrome, endpoint: str) -> Any:
     cookies_list: list[dict[str, str]] = driver.get_cookies()  # type: ignore
     cookies: dict[str, str] = {}
     for cookie in cookies_list:
-        print("Setting cookie: ", cookie["name"], "=", cookie["value"])
+        #print("Setting cookie: ", cookie["name"], "=", cookie["value"])
         cookies[cookie["name"]] = cookie["value"]
     return requests.get(endpoint, cookies=cookies).json()
 
@@ -69,6 +69,8 @@ def get_term(driver: webdriver.Chrome, term: str) -> list[Any]:
     res = get_classes(driver, term, subjects)
     return res["data"]
 
+def get_terms(driver: webdriver.Chrome) -> list[dict[Literal["code", "description"], str]]:
+    return poll_json_endpoint(driver, "https://apps.ban.ufv.ca/StudentRegistrationSsb/ssb/classSearch/getTerms?searchTerm=&offset=1&max=1000")
 
 # Semester tags (starting months)
 # Fall: 09
@@ -85,10 +87,14 @@ driver = webdriver.Chrome(options)
 driver.implicitly_wait(5)
 driver.set_page_load_timeout(10)
 
-# Get classes from a given term
-classes = get_term(driver, term)
+terms = {}
+for term_info in get_terms(driver):
+    # Get classes from a given term
+    print(f"Scraping term '{term_info["description"]}'")
+    classes = get_term(driver, term_info["code"])
+    # Save classes to output file
+    print(len(classes), "classes scraped")
+    terms[term_info["code"]] = {"description": term_info["description"], "classes": classes}
 
-# Save classes to output file
-print(len(classes), "classes scraped")
-with open("out.json", "w") as file:
-    json.dump(classes, file)
+with open("public/classes.json", "w") as file:
+    json.dump(terms, file)
